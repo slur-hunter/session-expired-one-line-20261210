@@ -1,29 +1,25 @@
 import os
 import sys
 
-LINE = "Session expired. You were one click from done. That click is gone now. So is everything before it."
-
+LINE = "The site logged you out one click from done. That click is gone now. So is everything before it."
 
 def main():
-    # Validate the entry before writing: the gate requires exactly one
-    # line of 1-199 UTF-8 chars, not whitespace-only. Refuse loudly
-    # rather than silently writing an invalid entry.
+    # Validate the line before writing: exactly one line, 1-199 UTF-8
+    # chars, not whitespace-only. Fail loudly instead of writing an
+    # invalid entry that would score Valid 0.
     if "\n" in LINE or "\r" in LINE:
-        print("error: entry must be exactly one line", file=sys.stderr)
+        sys.stderr.write("error: line must be a single line\n")
         return 1
-    if not 1 <= len(LINE.encode("utf-8")) <= 199 or not LINE.strip():
-        print("error: entry must be 1-199 chars, not whitespace-only",
-              file=sys.stderr)
+    if not 1 <= len(LINE) <= 199 or not LINE.strip():
+        sys.stderr.write("error: line must be 1-199 chars, not blank\n")
         return 1
-    # An empty MAKEFUN_OUTPUT_DIR must fall back to /output: os.path.join
-    # with "" would otherwise write entry.txt into the working directory.
+    if len(LINE.encode("utf-8")) != 96:
+        sys.stderr.write("error: line must be 96 bytes\n")
+        return 1
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
+    with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as f:
         f.write(LINE + "\n")
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())
